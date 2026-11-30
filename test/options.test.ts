@@ -47,6 +47,15 @@ describe('parseCliOptions', () => {
 		]);
 	});
 
+	test('on/off settings accept true/false and reject anything else', () => {
+		expect(parseCliOptions([], { ...env, CLERK_MCP_READ_ONLY: 'false' }).readOnly).toBe(false);
+		expect(parseCliOptions([], { ...env, CLERK_MCP_ALLOW_DELETE: '1' }).allowDelete).toBe(true);
+		// A typo must not silently leave read-only mode off.
+		expect(() => parseCliOptions([], { ...env, CLERK_MCP_READ_ONLY: 'ture' })).toThrow(
+			OptionsError
+		);
+	});
+
 	test('rejects unknown toolsets and flags', () => {
 		expect(() => parseCliOptions(['--toolsets', 'billing'], env)).toThrow(OptionsError);
 		expect(() => parseCliOptions(['--nope'], env)).toThrow(OptionsError);
