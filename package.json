@@ -1,7 +1,7 @@
 {
   "name": "@tembo/mcp-clerk",
   "version": "0.1.0",
-  "description": "MCP server for the Clerk Backend API: search, update, ban, lock and manage your users from any MCP client.",
+  "description": "MCP server for the Clerk Backend API: search, update, ban, lock and manage your users from any MCP client, locally or as your own remote server.",
   "license": "MIT",
   "author": "Tembo",
   "homepage": "https://github.com/tembo/mcp-clerk#readme",
@@ -10,12 +10,21 @@
     "url": "git+https://github.com/tembo/mcp-clerk.git"
   },
   "bugs": "https://github.com/tembo/mcp-clerk/issues",
-  "keywords": ["mcp", "model-context-protocol", "clerk", "auth", "user-management", "moderation"],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "clerk",
+    "auth",
+    "user-management",
+    "moderation"
+  ],
   "type": "module",
   "bin": {
     "mcp-clerk": "dist/stdio.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -24,14 +33,17 @@
   },
   "scripts": {
     "build": "bun build src/bin/stdio.ts --target node --outfile dist/stdio.js",
+    "build:vercel": "bun scripts/build-vercel.ts",
     "dev": "bun src/bin/stdio.ts",
+    "dev:http": "bun --watch src/bin/http.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint src test",
-    "test": "bun run build && bun test"
+    "lint": "oxlint src test scripts",
+    "test": "bun run build && bun run build:vercel && bun test"
   },
   "devDependencies": {
     "@clerk/backend": "3.33.1",
     "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/sdk": "1.32.0",
     "@modelcontextprotocol/server": "2.4.0",
     "@types/bun": "^1.4.5",
     "oxlint": "^1.95.0",

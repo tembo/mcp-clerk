@@ -28,9 +28,12 @@ function list(value: string | undefined): string[] {
 		.filter(Boolean);
 }
 
-function flag(cli: boolean | undefined, envValue: string | undefined): boolean {
-	if (cli) return true;
-	return ['1', 'true', 'yes'].includes(envValue?.trim().toLowerCase() ?? '');
+/** Parses an on/off setting. Unset means off; anything unrecognized is an error. */
+function flag(name: string, value: string | undefined): boolean {
+	const normalized = value?.trim().toLowerCase() ?? '';
+	if (['', '0', 'false', 'no'].includes(normalized)) return false;
+	if (['1', 'true', 'yes'].includes(normalized)) return true;
+	throw new OptionsError(`${name} must be true or false, not "${value}".`);
 }
 
 export function parseToolsets(value: string | undefined): Toolset[] {
@@ -46,9 +49,40 @@ export function parseToolsets(value: string | undefined): Toolset[] {
 	return [...new Set(names as Toolset[])];
 }
 
+/** The settings every way of running the server accepts, by their flag name. */
+export const SETTINGS = [
+	'toolsets',
+	'read-only',
+	'allow-delete',
+	'protected-user-ids',
+	'protected-org-ids',
+] as const;
+export type Setting = (typeof SETTINGS)[number];
+
+/**
+ * Builds server options from named settings: CLI flags and environment variables
+ * for stdio, request headers for HTTP. `get` returns the raw value or undefined.
+ */
+export function readServerOptions(
+	get: (setting: Setting) => string | undefined
+): ServerOptions {
+	return {
+		toolsets: parseToolsets(get('toolsets')),
+		readOnly: flag('read-only', get('read-only')),
+		allowDelete: flag('allow-delete', get('allow-delete')),
+		protectedUserIds: list(get('protected-user-ids')),
+		protectedOrgIds: list(get('protected-org-ids')),
+	};
+}
+
+/** `read-only` -> `CLERK_MCP_READ_ONLY` */
+export function envName(setting: Setting): string {
+	return `CLERK_MCP_${setting.toUpperCase().replaceAll('-', '_')}`;
+}
+
 /** Reads options from CLI flags, falling back to environment variables. */
 export function parseCliOptions(argv: string[], env: Env): CliOptions {
-	let values;
+	let values: Partial<Record<Setting, string | boolean>>;
 	try {
 		({ values } = parseArgs({
 			args: argv,
@@ -74,14 +108,10 @@ export function parseCliOptions(argv: string[], env: Env): CliOptions {
 
 	return {
 		secretKey,
-		toolsets: parseToolsets(values.toolsets ?? env.CLERK_MCP_TOOLSETS),
-		readOnly: flag(values['read-only'], env.CLERK_MCP_READ_ONLY),
-		allowDelete: flag(values['allow-delete'], env.CLERK_MCP_ALLOW_DELETE),
-		protectedUserIds: list(
-			values['protected-user-ids'] ?? env.CLERK_MCP_PROTECTED_USER_IDS
-		),
-		protectedOrgIds: list(
-			values['protected-org-ids'] ?? env.CLERK_MCP_PROTECTED_ORG_IDS
-		),
+		...readServerOptions((setting) => {
+			const value = values[setting];
+			if (value === true) return 'true';
+			return typeof value === 'string' ? value : env[envName(setting)];
+		}),
 	};
 }
