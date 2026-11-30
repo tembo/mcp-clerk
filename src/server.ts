@@ -25,6 +25,34 @@ export function selectTools(options: ServerOptions): ToolDefinition[] {
 	);
 }
 
+/**
+ * Sent to clients when they connect. Clients that defer tool definitions (such
+ * as Claude Code's tool search) use this to decide when to look for our tools.
+ */
+export function serverInstructions(options: ServerOptions): string {
+	const canWrite = !options.readOnly;
+	const lines = [
+		'Tools for the users of a Clerk application (Clerk is an authentication provider).',
+	];
+	if (options.toolsets.includes('users')) {
+		lines.push(
+			'Use search_users to find a user by email, name, username or ID, and get_user for their full profile, sign-in status, metadata and organizations.'
+		);
+		if (canWrite) {
+			lines.push('create_user, update_user and update_user_metadata change user records.');
+		}
+	}
+	lines.push(
+		'Tools that act on one user take a Clerk user ID (user_...). Look it up with search_users instead of guessing.'
+	);
+	if (canWrite && options.toolsets.includes('moderation')) {
+		lines.push(
+			'To stop someone signing in, use ban_user (undo with unban_user). lock_user blocks sign-in until the lock expires, and revoke_user_sessions signs them out on every device. Check you have the right user with get_user first, and give a specific reason.'
+		);
+	}
+	return lines.join('\n');
+}
+
 export function createServer({
 	clerk,
 	options,
@@ -32,7 +60,10 @@ export function createServer({
 	clerk: ClerkClient;
 	options: ServerOptions;
 }): McpServer {
-	const server = new McpServer({ name: 'mcp-clerk', version: VERSION });
+	const server = new McpServer(
+		{ name: 'mcp-clerk', version: VERSION },
+		{ instructions: serverInstructions(options) }
+	);
 	const context = { clerk, options };
 
 	for (const tool of selectTools(options)) {
