@@ -33,13 +33,15 @@ The remote server stores no secrets: each request sends its own key, which is ne
 
 ## Options
 
-| Flag | Env var / header | |
-|---|---|---|
-| `--toolsets <list>` | `CLERK_MCP_TOOLSETS` / `X-Clerk-MCP-Toolsets` | `users`, `moderation` or `all` (default: both) |
-| `--read-only` | `CLERK_MCP_READ_ONLY` / `X-Clerk-MCP-Read-Only` | Only read tools |
-| `--allow-delete` | `CLERK_MCP_ALLOW_DELETE` / `X-Clerk-MCP-Allow-Delete` | Enable `delete_user` |
-| `--protected-org-ids <list>` | `CLERK_MCP_PROTECTED_ORG_IDS` / `X-Clerk-MCP-Protected-Org-Ids` | Members can't be banned, locked, signed out or deleted |
-| `--protected-user-ids <list>` | `CLERK_MCP_PROTECTED_USER_IDS` / `X-Clerk-MCP-Protected-User-Ids` | Same, for specific users |
+| Flag | |
+|---|---|
+| `--toolsets <list>` | `users`, `moderation` or `all` (default: both) |
+| `--read-only` | Only read tools |
+| `--allow-delete` | Enable `delete_user` |
+| `--protected-org-ids <list>` | Members can't be banned, locked, signed out or deleted |
+| `--protected-user-ids <list>` | Same, for specific users |
+
+Each also works as an env var (`CLERK_MCP_READ_ONLY=true`) or, on a remote server, a header (`X-Clerk-MCP-Read-Only: true`).
 
 Ban, lock, sign-out and delete require a reason, and every change is logged to stderr.
 
